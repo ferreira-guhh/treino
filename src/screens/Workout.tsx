@@ -7,6 +7,8 @@ import { db, type Exercise, type SetType, type Workout as W, type WorkoutExercis
 import { fmt, fromDisplay, parseNum, toDisplay } from '../domain/num'
 import { defaultRule } from '../domain/progression'
 import { diffFromTemplate, exerciseHistory, templateFromWorkout } from '../domain/workout'
+import { useRestTimer } from '../hooks/useRestTimer'
+import { useWakeLock } from '../hooks/useWakeLock'
 import { SET_LABEL } from '../labels'
 
 function NumInput({ label, value, onChange, width = 72 }: { label: string; value: number; onChange: (n: number) => void; width?: number }) {
@@ -18,7 +20,7 @@ function NumInput({ label, value, onChange, width = 72 }: { label: string; value
   )
 }
 
-export default function Workout({ onSetDone }: { onSetDone?: (restSec: number) => void }) {
+export default function Workout() {
   const { id } = useParams()
   const nav = useNavigate()
   const { unit } = useSettings()
@@ -27,6 +29,8 @@ export default function Workout({ onSetDone }: { onSetDone?: (restSec: number) =
   const [w, setW] = useState<W | null | undefined>(undefined)
   const [picker, setPicker] = useState<null | { swap?: number }>(null)
 
+  const timer = useRestTimer()
+  useWakeLock(Boolean(w && !w.finishedAt))
   useEffect(() => { db.workouts.get(id!).then(x => setW(x ?? null)) }, [id])
 
   if (w === undefined) return <p className="muted">Carregando…</p>
@@ -53,6 +57,7 @@ export default function Workout({ onSetDone }: { onSetDone?: (restSec: number) =
   }
 
   async function finish() {
+    timer.stop()
     if (editingPast) return nav('/historico')
     const done = { ...w!, finishedAt: new Date().toISOString() }
     await db.workouts.put(done)
@@ -94,7 +99,7 @@ export default function Workout({ onSetDone }: { onSetDone?: (restSec: number) =
                 <NumInput label={`Reps série ${k + 1} de ${name}`} value={s.reps} width={60} onChange={n => setSet(i, k, { reps: n })} />
                 <span className="muted">{kind === 'tempo' ? 'seg' : 'reps'}</span>
                 <input type="checkbox" aria-label={`Série ${k + 1} de ${name} feita`} checked={s.done} style={{ width: 28, height: 28 }}
-                  onChange={e => { setSet(i, k, { done: e.target.checked }); if (e.target.checked && !editingPast) onSetDone?.(we.restSec) }} />
+                  onChange={e => { setSet(i, k, { done: e.target.checked }); if (e.target.checked && !editingPast) timer.start(we.restSec) }} />
               </div>
             ))}
             <div className="row">
@@ -112,6 +117,14 @@ export default function Workout({ onSetDone }: { onSetDone?: (restSec: number) =
         <button className="primary" onClick={finish}>{editingPast ? 'Salvar' : 'Finalizar'}</button>
         <button className="danger" onClick={discard}>{editingPast ? 'Excluir treino' : 'Descartar'}</button>
       </div>
+      {timer.remainingSec !== null && (
+        <div className="restbar" role="timer" aria-live="off">
+          <span className="restbar-time">{Math.floor(timer.remainingSec / 60)}:{String(timer.remainingSec % 60).padStart(2, '0')}</span>
+          <button onClick={() => timer.add(-15)}>−15s</button>
+          <button onClick={() => timer.add(15)}>+15s</button>
+          <button onClick={timer.stop}>Pular</button>
+        </div>
+      )}
     </>
   )
 }
