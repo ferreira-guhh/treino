@@ -7,7 +7,7 @@ import { db, type Exercise, type SetType, type Workout as W, type WorkoutExercis
 import { fmt, fromDisplay, parseNum, toDisplay } from '../domain/num'
 import { defaultRule } from '../domain/progression'
 import { diffFromTemplate, exerciseHistory, templateFromWorkout } from '../domain/workout'
-import { useRestTimer } from '../hooks/useRestTimer'
+import { useRest } from '../hooks/RestTimerProvider'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { SET_LABEL } from '../labels'
 
@@ -29,7 +29,7 @@ export default function Workout() {
   const [w, setW] = useState<W | null | undefined>(undefined)
   const [picker, setPicker] = useState<null | { swap?: number }>(null)
 
-  const timer = useRestTimer()
+  const timer = useRest()
   useWakeLock(Boolean(w && !w.finishedAt))
   useEffect(() => { db.workouts.get(id!).then(x => setW(x ?? null)) }, [id])
 
@@ -107,7 +107,10 @@ export default function Workout() {
               <button onClick={() => { const prev = we.sets.at(-1); setEx(i, { sets: [...we.sets, { load: prev?.load ?? 0, reps: prev?.reps ?? 0, type: 'normal', done: false }] }) }}>+ Série</button>
               {we.sets.length > 1 && <button onClick={() => setEx(i, { sets: we.sets.slice(0, -1) })}>− Série</button>}
               <button onClick={() => setPicker({ swap: i })}>Trocar</button>
-              <button className="danger" onClick={() => update({ ...w, exercises: w.exercises.filter((_, j) => j !== i) })}>Pular</button>
+              <button className="danger" onClick={() => {
+                if (we.sets.some(s => s.done) && !confirm(`Remover ${name} e as séries já anotadas?`)) return
+                update({ ...w, exercises: w.exercises.filter((_, j) => j !== i) })
+              }}>Pular</button>
             </div>
           </section>
         )
@@ -118,14 +121,6 @@ export default function Workout() {
         <button className="primary" onClick={finish}>{editingPast ? 'Salvar' : 'Finalizar'}</button>
         <button className="danger" onClick={discard}>{editingPast ? 'Excluir treino' : 'Descartar'}</button>
       </div>
-      {timer.remainingSec !== null && (
-        <div className="restbar" role="timer" aria-live="off">
-          <span className="restbar-time">{Math.floor(timer.remainingSec / 60)}:{String(timer.remainingSec % 60).padStart(2, '0')}</span>
-          <button onClick={() => timer.add(-15)}>−15s</button>
-          <button onClick={() => timer.add(15)}>+15s</button>
-          <button onClick={timer.stop}>Pular</button>
-        </div>
-      )}
     </>
   )
 }

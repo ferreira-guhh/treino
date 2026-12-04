@@ -41,3 +41,10 @@ describe('diff com a ficha', () => {
     expect(t2.exercises[0].rule).toEqual(tpl.exercises[0].rule)
   })
 })
+
+it('série drop não impede a progressão', async () => {
+  const set = { load: 40, reps: 12, type: 'normal' as const, done: true }
+  await db.workouts.add({ id: 'old', templateId: 'A', startedAt: '2026-11-01T10:00:00', finishedAt: '2026-11-01T11:00:00', exercises: [{ exerciseId: 'supino-reto', restSec: 120, sets: [set, set, set, { load: 20, reps: 6, type: 'drop', done: true }] }] })
+  const w = (await db.workouts.get(await startWorkout('A')))!
+  expect(w.exercises[0].sets[0]).toMatchObject({ load: 42.5, reps: 8 })
+})

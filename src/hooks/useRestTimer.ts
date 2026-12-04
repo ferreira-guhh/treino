@@ -2,16 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 const KEY = 'restEndsAt'
 
+let audio: AudioContext | null = null
+// criado/retomado no toque do usuário (start), senão o navegador deixa o áudio mudo
+function unlockAudio() {
+  try { audio ??= new AudioContext(); void audio.resume() } catch { /* sem Web Audio */ }
+}
+
 function alarm() {
   navigator.vibrate?.([300, 100, 300])
   try {
-    const ctx = new AudioContext()
-    const osc = ctx.createOscillator()
+    if (!audio) return
+    const osc = audio.createOscillator()
     osc.frequency.value = 880
-    osc.connect(ctx.destination)
+    osc.connect(audio.destination)
     osc.start()
-    osc.stop(ctx.currentTime + 0.3)
-    osc.onended = () => void ctx.close()
+    osc.stop(audio.currentTime + 0.3)
   } catch { /* sem Web Audio: fica só a vibração */ }
 }
 
@@ -48,7 +53,7 @@ export function useRestTimer() {
 
   return {
     remainingSec,
-    start: useCallback((sec: number) => { set(Date.now() + sec * 1000); tick() }, [tick]),
+    start: useCallback((sec: number) => { unlockAudio(); set(Date.now() + sec * 1000); tick() }, [tick]),
     add: useCallback((delta: number) => { if (endsAt.current !== null) { set(endsAt.current + delta * 1000); tick() } }, [tick]),
     stop: useCallback(() => { set(null); setRemaining(null) }, []),
   }

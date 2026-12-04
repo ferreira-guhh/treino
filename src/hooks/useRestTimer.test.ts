@@ -46,3 +46,15 @@ it('sobrevive a um reload (sessionStorage)', () => {
   const b = renderHook(() => useRestTimer())
   expect(b.result.current.remainingSec).toBe(80)
 })
+
+it('alarme toca mesmo depois de sair da tela do treino', async () => {
+  const { render } = await import('@testing-library/react')
+  const { createElement: h, useEffect } = await import('react')
+  const { RestTimerProvider, useRest } = await import('./RestTimerProvider')
+  function Starter() { const t = useRest(); useEffect(() => t.start(90), []); return null } // eslint-disable-line react-hooks/exhaustive-deps
+  const Host = ({ show }: { show: boolean }) => h(RestTimerProvider, null, show ? h(Starter) : null)
+  const r = render(h(Host, { show: true }))
+  r.rerender(h(Host, { show: false }))
+  act(() => { vi.advanceTimersByTime(91_000) })
+  expect(vibrate).toHaveBeenCalledTimes(1)
+})

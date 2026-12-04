@@ -1,12 +1,12 @@
 import { db, newId, type Template, type Workout, type WorkoutSet } from '../db/schema'
 import { suggestNext } from './progression'
 
-/** Sessões anteriores do exercício (mais recente primeiro), só séries válidas. */
+/** Sessões anteriores do exercício (mais recente primeiro) para progressão: sem aquecimento nem drop. */
 export function exerciseHistory(workouts: Workout[], exerciseId: string, limit = 3): WorkoutSet[][] {
   return workouts
     .filter(w => w.finishedAt)
     .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
-    .map(w => w.exercises.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets.filter(s => s.done && s.type !== 'aquecimento')))
+    .map(w => w.exercises.filter(e => e.exerciseId === exerciseId).flatMap(e => e.sets.filter(s => s.done && s.type !== 'aquecimento' && s.type !== 'drop')))
     .filter(sets => sets.length > 0)
     .slice(0, limit)
 }

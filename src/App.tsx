@@ -1,4 +1,5 @@
 import { HashRouter, NavLink, Route, Routes } from 'react-router-dom'
+import { RestTimerProvider } from './hooks/RestTimerProvider'
 import Exercises from './screens/Exercises'
 import History from './screens/History'
 import Home from './screens/Home'
@@ -19,6 +20,7 @@ const tabs = [
 export default function App() {
   return (
     <HashRouter>
+      <RestTimerProvider>
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
@@ -37,6 +39,7 @@ export default function App() {
           <NavLink key={to} to={to} end={to === '/'}>{label}</NavLink>
         ))}
       </nav>
+      </RestTimerProvider>
     </HashRouter>
   )
 }
