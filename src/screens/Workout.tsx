@@ -11,11 +11,11 @@ import { useRestTimer } from '../hooks/useRestTimer'
 import { useWakeLock } from '../hooks/useWakeLock'
 import { SET_LABEL } from '../labels'
 
-function NumInput({ label, value, onChange, width = 72 }: { label: string; value: number; onChange: (n: number) => void; width?: number }) {
+function NumInput({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) {
   const [text, setText] = useState(fmt(value))
   useEffect(() => { if (parseNum(text) !== value) setText(fmt(value)) }, [value]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <input aria-label={label} inputMode="decimal" style={{ width }} value={text}
+    <input aria-label={label} inputMode="decimal" value={text}
       onChange={e => { setText(e.target.value); const n = parseNum(e.target.value); if (n !== null && n >= 0) onChange(n) }} />
   )
 }
@@ -88,17 +88,18 @@ export default function Workout() {
               {sug && sug.deltaLoad < 0 && <span className="badge down">↓ {fmt(toDisplay(sug.deltaLoad, unit))} {unit}</span>}
             </div>
             {top && <div className="muted">Última: {kind !== 'tempo' && `${fmt(toDisplay(top.load, unit))} ${unit} × `}{top.reps}{kind === 'tempo' ? ' s' : ''}</div>}
+            <div className="setrow muted" aria-hidden="true">
+              <span>#</span><span>Tipo</span><span>{kind === 'carga' ? unit : `+${unit}`}</span><span>{kind === 'tempo' ? 'seg' : 'reps'}</span><span>✓</span>
+            </div>
             {we.sets.map((s, k) => (
-              <div key={k} className="row" style={{ opacity: s.done ? 0.6 : 1 }}>
-                <span className="muted" style={{ width: 18 }}>{k + 1}</span>
-                <select aria-label={`Tipo série ${k + 1} de ${name}`} value={s.type} onChange={e => setSet(i, k, { type: e.target.value as SetType })} style={{ width: 92 }}>
+              <div key={k} className="setrow" style={{ opacity: s.done ? 0.6 : 1 }}>
+                <span className="muted">{k + 1}</span>
+                <select aria-label={`Tipo série ${k + 1} de ${name}`} value={s.type} onChange={e => setSet(i, k, { type: e.target.value as SetType })}>
                   {(Object.keys(SET_LABEL) as SetType[]).map(t => <option key={t} value={t}>{SET_LABEL[t]}</option>)}
                 </select>
                 <NumInput label={`Carga série ${k + 1} de ${name}`} value={toDisplay(s.load, unit)} onChange={n => setSet(i, k, { load: fromDisplay(n, unit) })} />
-                <span className="muted">{kind === 'carga' ? unit : `+${unit}`}</span>
-                <NumInput label={`Reps série ${k + 1} de ${name}`} value={s.reps} width={60} onChange={n => setSet(i, k, { reps: n })} />
-                <span className="muted">{kind === 'tempo' ? 'seg' : 'reps'}</span>
-                <input type="checkbox" aria-label={`Série ${k + 1} de ${name} feita`} checked={s.done} style={{ width: 28, height: 28 }}
+                <NumInput label={`Reps série ${k + 1} de ${name}`} value={s.reps} onChange={n => setSet(i, k, { reps: n })} />
+                <input type="checkbox" aria-label={`Série ${k + 1} de ${name} feita`} checked={s.done}
                   onChange={e => { setSet(i, k, { done: e.target.checked }); if (e.target.checked && !editingPast) timer.start(we.restSec) }} />
               </div>
             ))}
