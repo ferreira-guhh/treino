@@ -1,8 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { db } from '../db/schema'
+import { startWorkout } from '../domain/workout'
 
 export default function Templates() {
+  const nav = useNavigate()
   const templates = useLiveQuery(() => db.templates.toArray(), []) ?? []
   return (
     <>
@@ -16,7 +18,10 @@ export default function Templates() {
       {templates.map(t => (
         <div key={t.id} className="card row" style={{ justifyContent: 'space-between' }}>
           <div><strong>{t.name}</strong><div className="muted">{t.exercises.length} exercícios</div></div>
-          <Link to={`/fichas/${t.id}`}><button>Editar</button></Link>
+          <div className="row">
+            <Link to={`/fichas/${t.id}`}><button>Editar</button></Link>
+            <button className="primary" onClick={async () => nav(`/treino/${await startWorkout(t.id)}`)}>Treinar</button>
+          </div>
         </div>
       ))}
     </>
