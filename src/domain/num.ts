@@ -12,3 +12,8 @@ export const toDisplay = (kg: number, unit: 'kg' | 'lb') => (unit === 'lb' ? kg 
 export const fromDisplay = (v: number, unit: 'kg' | 'lb') => (unit === 'lb' ? v / LB : v)
 /** Número para a tela: 1 casa, vírgula decimal. */
 export const fmt = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+/** Segundos → "m:ss" (ou "h:mm:ss"). */
+export function fmtTime(sec: number): string {
+  const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = String(s % 60).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`
+}
